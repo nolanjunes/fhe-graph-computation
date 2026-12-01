@@ -1,0 +1,6 @@
+[workspace]
+resolver = "2"
+members = ["common", "client", "server"]
+
+[profile.dev.package."*"]
+opt-level = 3
