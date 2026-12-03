@@ -3,6 +3,7 @@ Right now this is just a template for the repo with a quick demo for the server 
 
 Running Rust Files:
 
+I lowkey still need to do a Rust vs Python Speed test to see if it actually matters loll
 
 Make sure u have rust installed, can be installed here:
 https://rust-lang.org/tools/install/
@@ -37,10 +38,12 @@ Will end up having different rust files for each algorithm
 WIP:
 Right now I just have it set up to test the communication between commands and getting used to Rust (11/30) (shh I'm not procrastinating I swear)
 
+
+
 For testing this you need to run:
 
 cargo build --release #Takes a bit from compiling tfhe
 
 And in separate terminals
 ./target/release/server
-./target/release/client
+./target/release/client 3 3 1 1   # Set up to just run a random graph with # nodes, # edges, seed, #k
