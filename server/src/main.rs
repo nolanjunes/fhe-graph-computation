@@ -8,7 +8,7 @@ use std::time::Instant;
 
 type Res<T> = Result<T, Box<dyn Error>>;
 mod bf;
-use bf::{bf_encrypted, BfResult};
+use bf::{bf_encrypted, BfResult, Variant};
 
 fn main() -> Res<()> {
     let listener = TcpListener::bind(ADDR).unwrap();
@@ -26,14 +26,14 @@ fn handle_client(stream: &mut TcpStream) -> Res <()> {
     set_server_key(sk.clone());
     rayon::broadcast(|_| set_server_key(sk.clone()));
 
-    let(n, k) = recv_setup(stream)?;
+    let(n, k, variant) = recv_setup(stream)?;
     println!("n = {n}, k = {k}");
 
     let w = recv_graph(stream, n)?;
     let (d0, e_t) = recv_query(stream, n)?;
 
     let t = Instant::now();
-    let result = bf_encrypted(&w, &d0, &e_t, k);
+    let result = bf_encrypted(&w, &d0, &e_t, k, variant);
     let bf_ms = t.elapsed().as_millis() as u64;
 
     send_response(stream, &result)?;
@@ -47,10 +47,11 @@ fn recv_server_key(stream: &mut TcpStream) -> Res<ServerKey> {
     Ok(safe_deserialize(bytes.as_slice(), KEY_LIMIT)?)
 }
 
-fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize)> {
+fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, Variant)> {
     let n = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
     let k = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
-    Ok((n as usize, k as usize))
+    let variant = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
+    Ok((n as usize, k as usize, Variant::from_u64(variant)))
 }
 
 fn recv_graph(stream: &mut TcpStream, n: usize) -> Res<Vec<Vec<FheUint16>>> {
