@@ -65,7 +65,7 @@ fn main() -> Res <()>{
         decode_route(&route).iter().map(|v| v.to_string()).collect::<Vec<_>>().join("-")
     };
     let line = format!(
-        "{n},{e},{seed},{k},{s},{t},{cost},{route_str},{correct},{keygen_ms},{encrypt_ms},{upload_ms},{bf_ms},{wait_ms}"
+        "{variant},{n},{e},{seed},{k},{s},{t},{cost},{route_str},{correct},{keygen_ms},{encrypt_ms},{upload_ms},{bf_ms},{wait_ms}"
     );
     println!("{line}");
     append_csv("results.csv", &line)?;
