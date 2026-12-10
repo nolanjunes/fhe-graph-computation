@@ -9,7 +9,7 @@ use std::time::Instant;
 type Res<T> = Result<T, Box<dyn Error>>;
 mod bf;
 mod dijkstra;
-use bf::{bf_encrypted, BfResult};
+use bf::{bf_encrypted, BfResult, Variant};
 use dijkstra::dijkstra_encrypted;
 
 fn main() -> Res<()> {
@@ -28,17 +28,17 @@ fn handle_client(stream: &mut TcpStream) -> Res <()> {
     set_server_key(sk.clone());
     rayon::broadcast(|_| set_server_key(sk.clone()));
 
-    let (n, k, algo) = recv_setup(stream)?;
+    let (n, k, algo, variant) = recv_setup(stream)?;
     let name = if algo == ALGO_DIJKSTRA { "dijkstra" } else { "bf" };
-    println!("{name}: n = {n}, k = {k}");
+    println!("{name}: n = {n}, k = {k}, variant = {variant:?}");
 
     let w = recv_graph(stream, n)?;
     let (d0, e_t) = recv_query(stream, n)?;
 
     let t = Instant::now();
     let result = match algo {
-        ALGO_BF => bf_encrypted(&w, &d0, &e_t, k),
-        ALGO_DIJKSTRA => dijkstra_encrypted(&w, &d0, &e_t), // always n-1 rounds, k unused
+        ALGO_BF => bf_encrypted(&w, &d0, &e_t, k, variant),
+        ALGO_DIJKSTRA => dijkstra_encrypted(&w, &d0, &e_t), // always n-1 rounds, k and variant unused
         other => return Err(format!("unknown algorithm id {other}").into()),
     };
     let bf_ms = t.elapsed().as_millis() as u64;
@@ -54,11 +54,12 @@ fn recv_server_key(stream: &mut TcpStream) -> Res<ServerKey> {
     Ok(safe_deserialize(bytes.as_slice(), KEY_LIMIT)?)
 }
 
-fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, u64)> {
+fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, u64, Variant)> {
     let n = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
     let k = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
     let algo = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
-    Ok((n as usize, k as usize, algo))
+    let variant = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
+    Ok((n as usize, k as usize, algo, Variant::from_u64(variant)))
 }
 
 fn recv_graph(stream: &mut TcpStream, n: usize) -> Res<Vec<Vec<FheUint16>>> {
