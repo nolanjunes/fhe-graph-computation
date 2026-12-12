@@ -2,12 +2,15 @@ use tfhe::prelude::*;
 use tfhe::{FheBool, FheUint16, FheUint8};
 use common::graph::INF;
 use rayon::prelude::*;
+use std::time::Instant;
 
 // Graph result data structure
 pub struct BfResult {
     pub cost: FheUint16,
     pub route: Vec<FheUint8>,
     pub no_route: FheBool,
+    /// Server time per phase in ms: [init, main_loop, read, route].
+    pub phases_ms: [u64; 4],
 }
 
 //Understanding some basic functions:
@@ -29,9 +32,14 @@ fn trivial8(x: usize) -> FheUint8 {
 //Main loop, takes in the graph w, the encrypted starting vector d0, destination e_t, steps k, and which variant to  use
 pub fn bf_encrypted(w: &[Vec<FheUint16>], d0: &[FheUint16], e_t: &[FheBool], k: usize, variant: usize) -> BfResult {
     let n = w.len(); //Find the number of nodes in the graph
+    // ---- init
+    let t0 = Instant::now();
     let mut d = d0.to_vec(); //Starting vector, one_hot_encoded
     let mut preds: Vec<Vec<FheUint8>> = Vec::new(); //Just the predecessors
+    let init_ms = t0.elapsed().as_millis() as u64;
 
+    // ---- main loop
+    let t0 = Instant::now();
     for _ in 0..k { //For each iteration
         let d_prev = d; //Set the previous distance to the results from the first round to compare
 
@@ -44,8 +52,11 @@ pub fn bf_encrypted(w: &[Vec<FheUint16>], d0: &[FheUint16], e_t: &[FheBool], k: 
         d = new_d; //update the value of d
         preds.push(pred); //and push the predecessors to the predecessors array
     }
+    let loop_ms = t0.elapsed().as_millis() as u64;
 
     //Find the total cost of the route
+    // ---- read: d[t] and t, picked with the one-hot e_t
+    let t0 = Instant::now();
     let mut cost = FheUint16::encrypt_trivial(0u16);
 
     //In order to do this oblivoiusly, we need to loop over all nodes no matter what
@@ -67,7 +78,11 @@ pub fn bf_encrypted(w: &[Vec<FheUint16>], d0: &[FheUint16], e_t: &[FheBool], k: 
         cur = &cur + e_t[v].select(&FheUint8::encrypt_trivial(v as u8), &FheUint8::encrypt_trivial(0u8));
     }
 
+    let read_ms = t0.elapsed().as_millis() as u64;
+
     //Initialize with the final node
+    // ---- route: walk the per-round predecessors back from t
+    let t0 = Instant::now();
     let mut route = vec![cur.clone()];
     for i in (0..k).rev() { //Walking backwards in all of the steps, as this could be worst case k steps
         
@@ -79,8 +94,11 @@ pub fn bf_encrypted(w: &[Vec<FheUint16>], d0: &[FheUint16], e_t: &[FheBool], k: 
         cur = next; //Set the current node to the next
         route.push(cur.clone()); //Add the current node to the 
     }
+
+    let route_ms = t0.elapsed().as_millis() as u64;
+
     // Returns the final type to the client, still encrypted
-    BfResult {cost, route, no_route}
+    BfResult {cost, route, no_route, phases_ms: [init_ms, loop_ms, read_ms, route_ms]}
 }
 
 

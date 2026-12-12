@@ -27,6 +27,10 @@ fn main() -> Res<()> {
 
 //Function for handling calls from the client
 fn handle_client(stream: &mut TcpStream) -> Res <()> {
+    // Tell the client we are serving it now. The server handles one client at a
+    // time, so without this a queued client would count its wait as upload time.
+    send_bytes(stream, &[1u8])?;
+
     let sk = recv_server_key(stream)?; //Gets the server key
     set_server_key(sk.clone());
     rayon::broadcast(|_| set_server_key(sk.clone())); //broadcasts it to the different cores
@@ -52,6 +56,9 @@ fn handle_client(stream: &mut TcpStream) -> Res <()> {
 
     send_response(stream, &result)?; //Sends the result to the server
     send_bytes(stream, &bf_ms.to_le_bytes())?; //Sends the timing back to the client as well for debugging
+    for ms in result.phases_ms { //then the time of each phase: init, main loop, read, route
+        send_bytes(stream, &ms.to_le_bytes())?;
+    }
     println!("done");
     Ok(())
 }

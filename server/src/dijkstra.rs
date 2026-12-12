@@ -127,7 +127,8 @@ pub fn dijkstra_encrypted(w: &[Vec<FheUint16>], d0: &[FheUint16], e_t: &[FheBool
     let route_ms = t0.elapsed().as_millis();
 
     println!("dijkstra phases (ms): init {init_ms}, main_loop {loop_ms}, read {read_ms}, route {route_ms}");
-    BfResult { cost, route, no_route }
+    let phases_ms = [init_ms, loop_ms, read_ms, route_ms].map(|x| x as u64);
+    BfResult { cost, route, no_route, phases_ms }
 }
 
 #[cfg(test)]
