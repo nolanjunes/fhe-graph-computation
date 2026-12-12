@@ -47,11 +47,8 @@ fn handle_client(stream: &mut TcpStream) -> Res <()> {
         ALGO_DIJKSTRA => dijkstra_encrypted(&w, &d0, &e_t), // always n-1 rounds, k and variant unused
         other => return Err(format!("unknown algorithm id {other}").into()),
     };
-    let bf_ms = t.elapsed().as_millis() as u64;
 
-    let t = Instant::now(); //Sets a timing instance
-    let result = bf_encrypted(&w, &d0, &e_t, k, variant); //Run the algorithm given the parameters
-    let bf_ms = t.elapsed().as_millis() as u64; //gets the time
+    let bf_ms = t.elapsed().as_millis() as u64;
 
     send_response(stream, &result)?; //Sends the result to the server
     send_bytes(stream, &bf_ms.to_le_bytes())?; //Sends the timing back to the client as well for debugging
@@ -71,12 +68,12 @@ fn recv_server_key(stream: &mut TcpStream) -> Res<ServerKey> {
     Ok(safe_deserialize(bytes.as_slice(), KEY_LIMIT)?) // deserialize
 }
 
-fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, u64, Variant)> {
+fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, u64, usize)> {
     let n = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
     let k = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
     let algo = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
     let variant = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
-    Ok((n as usize, k as usize, algo, Variant::from_u64(variant)))
+    Ok((n as usize, k as usize, algo, variant as usize))
 }
 
 // Getting the graph
