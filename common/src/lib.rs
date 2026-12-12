@@ -1,6 +1,11 @@
 use std::io::{Read, Result, Write};
 pub mod graph;
 pub mod bf;
+pub mod dijkstra;
+
+// Which algorithm the server should run (sent as part of the setup message).
+pub const ALGO_BF: u64 = 0;
+pub const ALGO_DIJKSTRA: u64 = 1;
 
 pub const ADDR: &str = "127.0.0.1:5877";
 pub const KEY_LIMIT: u64 = 1 << 30;

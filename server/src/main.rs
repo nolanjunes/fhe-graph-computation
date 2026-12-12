@@ -9,7 +9,9 @@ use std::time::Instant;
 //just so I don't have to type the whole thing out every time
 type Res<T> = Result<T, Box<dyn Error>>;
 mod bf;
+mod dijkstra;
 use bf::{bf_encrypted, BfResult};
+use dijkstra::dijkstra_encrypted;
 
 //Just make a listener and then call handle_client, which does all the key and encrypting stuff
 fn main() -> Res<()> {
@@ -29,9 +31,9 @@ fn handle_client(stream: &mut TcpStream) -> Res <()> {
     set_server_key(sk.clone());
     rayon::broadcast(|_| set_server_key(sk.clone())); //broadcasts it to the different cores
 
-    //Gets the values of n, k, and the variant to use from the client
-    let(n, k, variant) = recv_setup(stream)?;
-    println!("n = {n}, k = {k}");
+    let (n, k, algo, variant) = recv_setup(stream)?;
+    let name = if algo == ALGO_DIJKSTRA { "dijkstra" } else { "bf" };
+    println!("{name}: n = {n}, k = {k}, variant = {variant:?}");
 
     //Receives the encrypted graph
     let w = recv_graph(stream, n)?;
@@ -39,6 +41,13 @@ fn handle_client(stream: &mut TcpStream) -> Res <()> {
     //Receives the encrypted query
     let (d0, e_t) = recv_query(stream, n)?;
 
+    let t = Instant::now();
+    let result = match algo {
+        ALGO_BF => bf_encrypted(&w, &d0, &e_t, k, variant),
+        ALGO_DIJKSTRA => dijkstra_encrypted(&w, &d0, &e_t), // always n-1 rounds, k and variant unused
+        other => return Err(format!("unknown algorithm id {other}").into()),
+    };
+    let bf_ms = t.elapsed().as_millis() as u64;
 
     let t = Instant::now(); //Sets a timing instance
     let result = bf_encrypted(&w, &d0, &e_t, k, variant); //Run the algorithm given the parameters
@@ -62,12 +71,12 @@ fn recv_server_key(stream: &mut TcpStream) -> Res<ServerKey> {
     Ok(safe_deserialize(bytes.as_slice(), KEY_LIMIT)?) // deserialize
 }
 
-//Function for the setup stuff
-fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, usize)> {
-    let n = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?); //gets n
-    let k = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?); //gets k
-    let variant = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?); //and gets the variant, all are integers
-    Ok((n as usize, k as usize, variant)) //returns the tuple
+fn recv_setup(stream: &mut TcpStream) -> Res<(usize, usize, u64, Variant)> {
+    let n = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
+    let k = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
+    let algo = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
+    let variant = u64::from_le_bytes(recv_bytes(stream)?.as_slice().try_into()?);
+    Ok((n as usize, k as usize, algo, Variant::from_u64(variant)))
 }
 
 // Getting the graph
