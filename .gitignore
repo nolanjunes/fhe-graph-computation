@@ -1,1 +1,5 @@
 /target
+
+# run logs and Python caches
+results/encrypted_runs/server.log
+__pycache__/

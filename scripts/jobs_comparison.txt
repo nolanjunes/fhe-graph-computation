@@ -1,0 +1,28 @@
+# "All algorithms" comparison sweep, ordered so that early results are usable on their own.
+# One seed per size: Zach's repeated runs varied by < 2%. Edge counts ~ |V|^2/3, as in his sweeps.
+# |V| = 8 comes from jobs_calibrate.txt.
+
+# |V| = 4  (~2 min)
+dijkstra 4 8 1
+bf 4 8 1 3 1
+bf 4 8 1 3 2
+bf 4 8 1 3 0
+
+# |V| = 12  (~40 min)
+dijkstra 12 44 1
+bf 12 44 1 11 1
+bf 12 44 1 11 2
+bf 12 44 1 11 0
+
+# |V| = 16  (~95 min)
+dijkstra 16 80 1
+bf 16 80 1 15 1
+bf 16 80 1 15 2
+bf 16 80 1 15 0
+
+# |V| = 24: Dijkstra and the fastest BF only  (~2 h)
+dijkstra 24 184 1
+bf 24 184 1 23 1
+
+# |V| = 32: Dijkstra only  (~1.5 h)
+dijkstra 32 331 1

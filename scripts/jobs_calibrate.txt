@@ -1,0 +1,5 @@
+# One run per algorithm at |V| = 8, to estimate how long the full sweep takes.
+dijkstra 8 19 1
+bf 8 19 1 7 1
+bf 8 19 1 7 2
+bf 8 19 1 7 0

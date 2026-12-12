@@ -1,0 +1,14 @@
+object,V,bytes,source,note
+server_key,,180610891,measured,sent once per session
+client_key,,31459,measured,never sent (reference only)
+FheUint16 ciphertext,,132101,measured,
+FheUint8 ciphertext,,66101,measured,
+FheBool ciphertext,,16593,measured,
+adjacency matrix,12,19023696,computed,"|V|^2 FheUint16 (BF, Dijkstra)"
+grid edge list,12,6341232,"computed (design, code pending)","4|V| FheUint16 weight slots, padded with INF; grid dimensions public"
+query,12,1784520,computed,d0 (|V| FheUint16) + one-hot e_t (|V| FheBool)
+response,12,942018,computed,cost + |V| route entries + no-route flag
+adjacency matrix,64,541118464,computed,"|V|^2 FheUint16 (BF, Dijkstra)"
+grid edge list,64,33819904,"computed (design, code pending)","4|V| FheUint16 weight slots, padded with INF; grid dimensions public"
+query,64,9517440,computed,d0 (|V| FheUint16) + one-hot e_t (|V| FheBool)
+response,64,4379686,computed,cost + |V| route entries + no-route flag
