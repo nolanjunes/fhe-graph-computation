@@ -11,6 +11,8 @@ use encrypt::{encrypt_graph, encrypt_query};
 use common::bf::{bf_normal, decode_route};
 
 mod encrypt;
+
+
 type Res<T> = Result<T, Box<dyn Error>>;
 
 
@@ -71,6 +73,7 @@ fn main() -> Res <()>{
     append_csv("results.csv", &line)?;
     Ok(())
 }
+
 fn append_csv(path: &str, line: &str) -> Res<()> {
     use std::io::Write;
     let new_file = !std::path::Path::new(path).exists();
@@ -81,12 +84,14 @@ fn append_csv(path: &str, line: &str) -> Res<()> {
     writeln!(f, "{line}")?;
     Ok(())
 }
+
 fn send_server_key(stream: &mut TcpStream, sk: &ServerKey) -> Res<()> {
     let mut buf = Vec::new();
     safe_serialize(sk, &mut buf, KEY_LIMIT)?;
     send_bytes(stream, &buf)?;
     Ok(())
 }
+
 fn send_setup(stream: &mut TcpStream, n: usize, k: usize, variant: usize) -> Res<()> {
     send_bytes(stream, &(n as u64).to_le_bytes())?;
     send_bytes(stream, &(k as u64).to_le_bytes())?;
